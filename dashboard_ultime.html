@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="💪 Dashboard">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Dashboard Suivi Santé & Entraînement">
+    <title>💪 Dashboard Ultime</title>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js"></script>
+    <style>
+        /* RESET & BASE */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #fff;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding-top: max(0px, env(safe-area-inset-top));
+            padding-bottom: max(0px, env(safe-area-inset-bottom));
+            padding-left: max(0px, env(safe-area-inset-left));
+            padding-right: max(0px, env(safe-area-inset-right));
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            padding-top: max(12px, env(safe-area-inset-top));
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 1.4em;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .header p {
+            font-size: 0.75em;
+            opacity: 0.85;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-x: auto;
+            flex-shrink: 0;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-button {
+            flex: 0 0 auto;
+            padding: 0;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1.3em;
+            color: #999;
+            border-bottom: 4px solid transparent;
+            transition: all 0.2s;
+            min-width: 56px;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-appearance: none;
+        }
+
+        .tab-button:active {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 14px;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.15s;
+            -webkit-appearance: none;
+            margin-bottom: 12px;
+            min-height: 48px;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            -webkit-appearance: none;
+            margin-bottom: 12px;
+            min-height: 44px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .info {
+            background: #e7f3ff;
+            border-left: 4px solid #0066cc;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            color: #0066cc;
+            font-size: 0.95em;
+        }
+
+        .success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            color: #155724;
+            font-size: 0.95em;
+        }
+
+        .error {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            color: #721c24;
+            font-size: 0.95em;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            margin: 6px 0;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            opacity: 0.85;
+            text-transform: uppercase;
+        }
+
+        .progress {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            transition: width 0.3s;
+        }
+
+        h2 {
+            font-size: 1.4em;
+            font-weight: 700;
+            margin: 18px 0 12px 0;
+            color: #333;
+        }
+
+        h3 {
+            font-size: 1em;
+            font-weight: 600;
+            margin: 12px 0 8px 0;
+            color: #667eea;
+        }
+
+        .meal-entry {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .quick-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .camera-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .camera-header {
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 12px 16px;
+            padding-top: max(12px, env(safe-area-inset-top));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            min-height: 40px;
+        }
+
+        .camera-video-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .reticle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 3px solid #4ade80;
+            border-radius: 12px;
+            box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #1a1a1a;
+                color: #f0f0f0;
+            }
+            .card, input, select {
+                background: #2d2d2d;
+                color: #f0f0f0;
+                border-color: #444;
+            }
+            .tabs {
+                background: #2d2d2d;
+                border-bottom-color: #444;
+            }
+            .tab-button.active {
+                background: #3a3a3a;
+            }
+            .meal-entry {
+                background: #2d2d2d;
+            }
+            h2, h3 { color: #f0f0f0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💪 Dashboard</h1>
+            <p>Scan • IA • Nutrition • Sync</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab(event, 'accueil')">🏠</button>
+            <button class="tab-button" onclick="switchTab(event, 'nutrition')">🍽️</button>
+            <button class="tab-button" onclick="switchTab(event, 'training')">🏋️</button>
+            <button class="tab-button" onclick="switchTab(event, 'health')">❤️</button>
+            <button class="tab-button" onclick="switchTab(event, 'sync')">☁️</button>
+        </div>
+
+        <!-- ACCUEIL -->
+        <div id="accueil" class="tab-content active">
+            <h2>📊 Suivi Aujourd'hui</h2>
+            
+            <div class="grid">
+                <div class="stat-item">
+                    <div class="stat-label">🔥 Calories</div>
+                    <div class="stat-value" id="todayCalories">0</div>
+                    <small>/1900</small>
+                    <div class="progress">
+                        <div class="progress-fill" id="calorieBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">💪 Protéines</div>
+                    <div class="stat-value" id="todayProtein">0g</div>
+                    <small>/165g</small>
+                    <div class="progress">
+                        <div class="progress-fill" id="proteinBar" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-item" style="margin-bottom: 12px;">
+                <div class="stat-label">🔥 Calories Brûlées</div>
+                <div class="stat-value" id="caloriesBurned">0</div>
+            </div>
+
+            <div class="card">
+                <h3>⚡ Ajouter Repas Rapide</h3>
+                <input type="text" id="quickMealDesc" placeholder="Ex: Poulet riz">
+                <div class="grid">
+                    <input type="number" id="quickMealCal" placeholder="Calories" inputmode="numeric">
+                    <input type="number" id="quickMealProt" placeholder="Protéines (g)" inputmode="numeric">
+                </div>
+                <button onclick="addMealQuick()">➕ Ajouter</button>
+                <button class="secondary" onclick="switchTab(event, 'nutrition')">📱 Scanner/IA</button>
+            </div>
+
+            <h3>🏋️ Entraînement</h3>
+            <div id="homeTraining" class="card"></div>
+
+            <h3>❤️ Mesures</h3>
+            <div id="homeMeasures" class="card"></div>
+
+            <h3>📥 Imports</h3>
+            <div class="card">
+                <button onclick="document.getElementById('hevyFile').click()">📊 Hevy CSV</button>
+                <button class="secondary" onclick="document.getElementById('appleFile').click()">🍎 Apple Health</button>
+                <input type="file" id="hevyFile" accept=".csv">
+                <input type="file" id="appleFile" accept=".xml">
+                <div id="importStatus"></div>
+            </div>
+        </div>
+
+        <!-- NUTRITION -->
+        <div id="nutrition" class="tab-content">
+            <h2>🍽️ Nutrition</h2>
+
+            <h3 id="scanner">📱 Scanner Codes-Barres</h3>
+            <div class="card">
+                <div class="quick-buttons">
+                    <button onclick="startCameraScanner()">📷 Caméra</button>
+                    <button class="secondary" onclick="document.getElementById('barcodeFile').click()">📸 Galerie</button>
+                </div>
+                <input type="text" id="barcodeInput" placeholder="Code EAN" maxlength="13" inputmode="numeric">
+                <button onclick="searchByBarcode()">🔍 Rechercher</button>
+                <input type="file" id="barcodeFile" accept="image/*">
+                <div id="scannerStatus"></div>
+                <div id="productDisplay"></div>
+            </div>
+
+            <h3 id="ia">🤖 Analyse IA Photos</h3>
+            <div class="card">
+                <div style="border: 2px dashed #667eea; padding: 20px; text-align: center; border-radius: 8px; margin-bottom: 12px; cursor: pointer;" onclick="document.getElementById('foodPhoto').click()">
+                    <p style="color: #667eea; font-weight: 600;">📸 Clique pour photo</p>
+                </div>
+                <input type="file" id="foodPhoto" accept="image/*">
+                <button id="analyzeBtn" onclick="analyzeFood()" style="display: none;">🤖 Analyser</button>
+                <div id="foodResults"></div>
+            </div>
+
+            <h3>📝 Manuel</h3>
+            <div class="card">
+                <input type="text" id="mealDesc" placeholder="Description">
+                <input type="number" id="mealCal" placeholder="Calories" inputmode="numeric">
+                <input type="number" id="mealProt" placeholder="Protéines (g)" inputmode="numeric">
+                <button onclick="addMeal()">➕ Ajouter</button>
+            </div>
+
+            <h3>📊 Compteurs</h3>
+            <div class="grid">
+                <div class="stat-item">
+                    <div class="stat-label">Calories</div>
+                    <div class="stat-value" id="caloriesCounter">0</div>
+                    <small>/1900</small>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Protéines</div>
+                    <div class="stat-value" id="proteinCounter">0g</div>
+                    <small>/165g</small>
+                </div>
+            </div>
+
+            <h3>📋 Journal</h3>
+            <div id="mealsList"></div>
+        </div>
+
+        <!-- ENTRAÎNEMENT -->
+        <div id="training" class="tab-content">
+            <h2>🏋️ Entraînements</h2>
+
+            <div class="card">
+                <h3 style="margin-top: 0;">➕ Ajouter</h3>
+                <select id="trainingType">
+                    <option>Upper Force</option>
+                    <option>Lower Force</option>
+                    <option>Upper Hypertrophy</option>
+                    <option>Lower Hypertrophy</option>
+                    <option>Football</option>
+                    <option>Cardio Zone 2</option>
+                    <option>Cardio Zone 3</option>
+                </select>
+                <input type="number" id="trainingDur" placeholder="Durée (min)" inputmode="numeric">
+                <button onclick="addTraining()">✅ Ajouter</button>
+            </div>
+
+            <h3>📋 Historique</h3>
+            <div id="trainingsList"></div>
+        </div>
+
+        <!-- SANTÉ -->
+        <div id="health" class="tab-content">
+            <h2>❤️ Santé</h2>
+
+            <div class="card">
+                <h3 style="margin-top: 0;">📏 Mesures</h3>
+                <input type="number" id="healthWeight" placeholder="Poids (kg)" step="0.1" inputmode="decimal">
+                <input type="number" id="healthRhr" placeholder="FC Repos (bpm)" inputmode="numeric">
+                <input type="number" id="healthSleep" placeholder="Sommeil (h)" step="0.5" inputmode="decimal">
+                <button onclick="addHealthData()">💾 Enregistrer</button>
+            </div>
+
+            <h3>📊 Données</h3>
+            <div id="healthList"></div>
+        </div>
+
+        <!-- SYNC -->
+        <div id="sync" class="tab-content">
+            <h2>☁️ Sync</h2>
+
+            <h3>📥 Imports</h3>
+            <div class="card">
+                <button onclick="document.getElementById('hevyFile2').click()">📊 Hevy CSV</button>
+                <button onclick="document.getElementById('appleFile2').click()">🍎 Apple Health</button>
+                <button class="secondary" onclick="document.getElementById('jsonFile').click()">💾 JSON</button>
+                <input type="file" id="hevyFile2" accept=".csv">
+                <input type="file" id="appleFile2" accept=".xml">
+                <input type="file" id="jsonFile" accept=".json">
+                <div id="importStatus2"></div>
+            </div>
+
+            <h3>📤 Exports</h3>
+            <div class="card">
+                <button onclick="exportJSON()">⬇️ JSON</button>
+                <button class="secondary" onclick="exportCSV()">📊 CSV</button>
+            </div>
+
+            <h3>📈 Rapport</h3>
+            <div class="card">
+                <button onclick="generateReport()">📊 Générer</button>
+                <button class="secondary" onclick="copyReport()">📋 Copier</button>
+                <div id="reportContent"></div>
+            </div>
+
+            <h3>📜 Historique</h3>
+            <div id="syncHistory"></div>
+        </div>
+    </div>
+
+    <div id="cameraModal" style="display: none;" class="camera-container">
+        <div class="camera-header">
+            <div>📱 Scanner</div>
+            <button class="close-btn" onclick="closeCameraScanner()">Fermer</button>
+        </div>
+        <div class="camera-video-area">
+            <video id="cameraVideo" playsinline autoplay muted></video>
+            <div class="reticle"></div>
+        </div>
+    </div>
+
+    <script>
+        let codeReader;
+        let scanningActive = false;
+        let currentReport = '';
+
+        function getTodayString() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function initStorage() {
+            if (!localStorage.getItem('meals')) {
+                localStorage.setItem('meals', JSON.stringify({}));
+                localStorage.setItem('trainings', JSON.stringify({}));
+                localStorage.setItem('health', JSON.stringify({}));
+                localStorage.setItem('syncHistory', JSON.stringify([]));
+            }
+        }
+        initStorage();
+
+        function switchTab(e, tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            if (e.target?.classList) e.target.classList.add('active');
+            updateAllData();
+        }
+
+        function startCameraScanner() {
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            modal.style.display = 'flex';
+            
+            navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            }).then(stream => {
+                video.srcObject = stream;
+                scanningActive = true;
+                codeReader = new ZXing.BrowserMultiFormatReader();
+                
+                const scanInterval = setInterval(() => {
+                    if (!scanningActive) {
+                        clearInterval(scanInterval);
+                        return;
+                    }
+                    try {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = video.videoWidth;
+                        canvas.height = video.videoHeight;
+                        if (canvas.width > 0) {
+                            ctx.drawImage(video, 0, 0);
+                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            codeReader.decodeFromImageData(imageData).then(result => {
+                                if (result) {
+                                    closeCameraScanner();
+                                    document.getElementById('barcodeInput').value = result.text;
+                                    searchByBarcode();
+                                }
+                            }).catch(() => {});
+                        }
+                    } catch (err) {}
+                }, 500);
+            }).catch(err => {
+                alert('❌ Accès caméra refusé');
+                closeCameraScanner();
+            });
+        }
+
+        function closeCameraScanner() {
+            scanningActive = false;
+            const modal = document.getElementById('cameraModal');
+            const video = document.getElementById('cameraVideo');
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+            modal.style.display = 'none';
+        }
+
+        function searchByBarcode() {
+            const barcode = document.getElementById('barcodeInput').value.trim();
+            if (!barcode || barcode.length < 8) {
+                document.getElementById('scannerStatus').innerHTML = '<div class="error">❌ Code invalide</div>';
+                return;
+            }
+
+            document.getElementById('scannerStatus').innerHTML = '<div class="loading"><div class="spinner"></div>Recherche...</div>';
+
+            fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`, { signal: AbortSignal.timeout(5000) })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 1) {
+                        const product = data.product;
+                        const name = product.product_name || 'Produit';
+                        const cal = product.nutriments?.['energy-kcal'] || 0;
+                        const protein = product.nutriments?.proteins || 0;
+
+                        document.getElementById('scannerStatus').innerHTML = '<div class="success">✅ Trouvé!</div>';
+                        let html = `<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 16px; border-radius: 10px; margin: 12px 0;">
+                            <div style="font-size: 1.1em; font-weight: 600; margin-bottom: 12px;">${name}</div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                                <div style="background: rgba(255,255,255,0.2); padding: 10px; border-radius: 8px; text-align: center;"><div style="font-size: 1.3em; font-weight: bold;">${cal}</div>kcal/100g</div>
+                                <div style="background: rgba(255,255,255,0.2); padding: 10px; border-radius: 8px; text-align: center;"><div style="font-size: 1.3em; font-weight: bold;">${protein}</div>Protéines</div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3 style="margin-top: 0;">Quantité (g)</h3>
+                            <input type="number" id="quantity" placeholder="100" value="100" inputmode="numeric">
+                            <button onclick="addProductToMeals('${name.replace(/'/g, "\\'")}', ${cal}, ${protein})">✅ Ajouter</button>
+                        </div>`;
+                        document.getElementById('productDisplay').innerHTML = html;
+                    } else {
+                        document.getElementById('scannerStatus').innerHTML = '<div class="error">❌ Non trouvé</div>';
+                    }
+                })
+                .catch(err => {
+                    document.getElementById('scannerStatus').innerHTML = '<div class="error">❌ Erreur réseau</div>';
+                });
+        }
+
+        function addProductToMeals(name, cal, protein) {
+            const qty = parseInt(document.getElementById('quantity').value) || 100;
+            const totalCal = Math.round(cal * qty / 100);
+            const totalProt = Math.round(protein * qty / 100);
+
+            const meals = JSON.parse(localStorage.getItem('meals')) || {};
+            const today = getTodayString();
+            if (!meals[today]) meals[today] = [];
+
+            meals[today].push({
+                time: new Date().toTimeString().slice(0, 5),
+                desc: `${name} (${qty}g)`,
+                cal: totalCal,
+                prot: totalProt
+            });
+
+            localStorage.setItem('meals', JSON.stringify(meals));
+            document.getElementById('barcodeInput').value = '';
+            document.getElementById('productDisplay').innerHTML = '';
+            document.getElementById('scannerStatus').innerHTML = '<div class="success">✅ Ajouté!</div>';
+            addSyncHistory('📱 Code scanné');
+            updateAllData();
+        }
+
+        document.getElementById('foodPhoto')?.addEventListener('change', function() {
+            if (this.files[0]) document.getElementById('analyzeBtn').style.display = 'block';
+        });
+
+        function analyzeFood() {
+            alert('🤖 Clé API Claude nécessaire');
+        }
+
+        function addMeal() {
+            const desc = document.getElementById('mealDesc').value;
+            const cal = parseInt(document.getElementById('mealCal').value);
+            const prot = parseInt(document.getElementById('mealProt').value);
+
+            if (!desc || !cal || !prot) { alert('Remplissez tous les champs'); return; }
+
+            const meals = JSON.parse(localStorage.getItem('meals')) || {};
+            const today = getTodayString();
+            if (!meals[today]) meals[today] = [];
+
+            meals[today].push({
+                time: new Date().toTimeString().slice(0, 5),
+                desc,
+                cal,
+                prot
+            });
+
+            localStorage.setItem('meals', JSON.stringify(meals));
+            document.getElementById('mealDesc').value = '';
+            document.getElementById('mealCal').value = '';
+            document.getElementById('mealProt').value = '';
+            addSyncHistory('🍽️ Repas');
+            updateAllData();
+        }
+
+        function addMealQuick() {
+            const desc = document.getElementById('quickMealDesc').value;
+            const cal = parseInt(document.getElementById('quickMealCal').value);
+            const prot = parseInt(document.getElementById('quickMealProt').value);
+
+            if (!desc || !cal || !prot) { alert('Remplissez tous les champs'); return; }
+
+            const meals = JSON.parse(localStorage.getItem('meals')) || {};
+            const today = getTodayString();
+            if (!meals[today]) meals[today] = [];
+
+            meals[today].push({
+                time: new Date().toTimeString().slice(0, 5),
+                desc,
+                cal,
+                prot
+            });
+
+            localStorage.setItem('meals', JSON.stringify(meals));
+            document.getElementById('quickMealDesc').value = '';
+            document.getElementById('quickMealCal').value = '';
+            document.getElementById('quickMealProt').value = '';
+            addSyncHistory('🍽️ Repas');
+            updateAllData();
+        }
+
+        function addTraining() {
+            const type = document.getElementById('trainingType').value;
+            const dur = parseInt(document.getElementById('trainingDur').value);
+
+            const trainings = JSON.parse(localStorage.getItem('trainings')) || {};
+            const today = getTodayString();
+            if (!trainings[today]) trainings[today] = [];
+
+            trainings[today].push({
+                type,
+                dur: dur || 0,
+                time: new Date().toTimeString().slice(0, 5)
+            });
+
+            localStorage.setItem('trainings', JSON.stringify(trainings));
+            document.getElementById('trainingDur').value = '';
+            addSyncHistory('🏋️ Entraînement');
+            updateAllData();
+        }
+
+        function addHealthData() {
+            const weight = parseFloat(document.getElementById('healthWeight').value);
+            const rhr = parseInt(document.getElementById('healthRhr').value);
+            const sleep = parseFloat(document.getElementById('healthSleep').value);
+
+            if (!weight) return;
+
+            const health = JSON.parse(localStorage.getItem('health')) || {};
+            const today = getTodayString();
+            health[today] = { weight, rhr: rhr || 0, sleep: sleep || 0 };
+            localStorage.setItem('health', JSON.stringify(health));
+
+            document.getElementById('healthWeight').value = '';
+            document.getElementById('healthRhr').value = '';
+            document.getElementById('healthSleep').value = '';
+            addSyncHistory('❤️ Mesures');
+            updateAllData();
+        }
+
+        function estimateCaloriesBurned() {
+            const trainings = JSON.parse(localStorage.getItem('trainings')) || {};
+            const today = getTodayString();
+            const todayTrainings = trainings[today] || [];
+
+            let caloriesBurned = 0;
+            todayTrainings.forEach(t => {
+                const dur = t.dur || 0;
+                if (t.type.includes('Force') || t.type.includes('Hypertrophy')) {
+                    caloriesBurned += dur * 6;
+                } else if (t.type.includes('Football')) {
+                    caloriesBurned += dur * 8;
+                } else if (t.type.includes('Cardio')) {
+                    caloriesBurned += dur * 10;
+                }
+            });
+            return caloriesBurned;
+        }
+
+        function updateAllData() {
+            const meals = JSON.parse(localStorage.getItem('meals')) || {};
+            const trainings = JSON.parse(localStorage.getItem('trainings')) || {};
+            const health = JSON.parse(localStorage.getItem('health')) || {};
+            const today = getTodayString();
+
+            const todayMeals = meals[today] || [];
+            const todayTrainings = trainings[today] || [];
+
+            let totalCal = 0, totalProt = 0;
+            todayMeals.forEach(m => {
+                totalCal += m.cal;
+                totalProt += m.prot;
+            });
+
+            document.getElementById('todayCalories').textContent = totalCal;
+            document.getElementById('todayProtein').textContent = totalProt + 'g';
+            document.getElementById('calorieBar').style.width = Math.min((totalCal / 1900) * 100, 100) + '%';
+            document.getElementById('proteinBar').style.width = Math.min((totalProt / 165) * 100, 100) + '%';
+            document.getElementById('caloriesBurned').textContent = estimateCaloriesBurned();
+
+            document.getElementById('caloriesCounter').textContent = totalCal;
+            document.getElementById('proteinCounter').textContent = totalProt + 'g';
+
+            let mealsHTML = '';
+            todayMeals.forEach(m => {
+                mealsHTML += `<div class="meal-entry"><strong>${m.time}</strong> - ${m.desc}<br><small>💪 ${m.cal} kcal | ${m.prot}g</small></div>`;
+            });
+            document.getElementById('mealsList').innerHTML = mealsHTML || '<p style="color: #999;">Aucun</p>';
+
+            let homeTrainingHTML = '';
+            todayTrainings.forEach(t => {
+                homeTrainingHTML += `<div class="meal-entry"><strong>${t.type}</strong> ${t.dur ? `- ${t.dur} min` : ''}</div>`;
+            });
+            document.getElementById('homeTraining').innerHTML = homeTrainingHTML || '<p style="color: #999;">Aucun</p>';
+
+            let trainingHTML = '';
+            todayTrainings.forEach(t => {
+                trainingHTML += `<div class="meal-entry"><strong>${t.time}</strong> - ${t.type} ${t.dur ? `(${t.dur}min)` : ''}</div>`;
+            });
+            document.getElementById('trainingsList').innerHTML = trainingHTML || '<p style="color: #999;">Aucun</p>';
+
+            let homeMeasuresHTML = '';
+            if (health[today]) {
+                homeMeasuresHTML = `<div class="meal-entry">⚖️ ${health[today].weight}kg${health[today].rhr ? ` | 💓 ${health[today].rhr}bpm` : ''}${health[today].sleep ? ` | 😴 ${health[today].sleep}h` : ''}</div>`;
+            } else {
+                homeMeasuresHTML = '<p style="color: #999;">Aucune</p>';
+            }
+            document.getElementById('homeMeasures').innerHTML = homeMeasuresHTML;
+
+            let healthHTML = '';
+            if (health[today]) {
+                healthHTML = `<div class="meal-entry">⚖️ ${health[today].weight}kg${health[today].rhr ? `<br>💓 ${health[today].rhr}bpm` : ''}${health[today].sleep ? `<br>😴 ${health[today].sleep}h` : ''}</div>`;
+            }
+            document.getElementById('healthList').innerHTML = healthHTML || '<p style="color: #999;">Aucune</p>';
+        }
+
+        document.getElementById('hevyFile')?.addEventListener('change', function(e) { importHevy(e.target.files[0]); });
+        document.getElementById('hevyFile2')?.addEventListener('change', function(e) { importHevy(e.target.files[0]); });
+
+        function importHevy(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const lines = event.target.result.split('\n');
+                    const trainings = JSON.parse(localStorage.getItem('trainings')) || {};
+                    let imported = 0;
+
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue;
+                        const parts = line.split(',');
+                        if (parts.length >= 3) {
+                            const dateStr = parts[1].split('T')[0];
+                            const type = parts[0].substring(0, 20);
+                            const duration = parseInt(parts[4]) || 0;
+                            if (!trainings[dateStr]) trainings[dateStr] = [];
+                            trainings[dateStr].push({
+                                type: type,
+                                dur: Math.round(duration / 60),
+                                time: parts[1].split('T')[1]?.substring(0, 5) || '00:00'
+                            });
+                            imported++;
+                        }
+                    }
+
+                    localStorage.setItem('trainings', JSON.stringify(trainings));
+                    document.getElementById('importStatus').innerHTML = `<div class="success">✅ ${imported} entraînements!</div>`;
+                    document.getElementById('importStatus2').innerHTML = `<div class="success">✅ ${imported} entraînements!</div>`;
+                    addSyncHistory(`📥 Hevy: ${imported}`);
+                    updateAllData();
+                } catch (err) {
+                    document.getElementById('importStatus').innerHTML = '<div class="error">❌ Erreur</div>';
+                    document.getElementById('importStatus2').innerHTML = '<div class="error">❌ Erreur</div>';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        document.getElementById('appleFile')?.addEventListener('change', function(e) { importApple(e.target.files[0]); });
+        document.getElementById('appleFile2')?.addEventListener('change', function(e) { importApple(e.target.files[0]); });
+
+        function importApple(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const xmlText = event.target.result;
+                    const health = JSON.parse(localStorage.getItem('health')) || {};
+                    const weightMatches = xmlText.match(/HKQuantityTypeIdentifierBodyMass.*?value="([\d.]+)"/g) || [];
+                    let imported = 0;
+
+                    weightMatches.forEach(match => {
+                        const value = parseFloat(match.match(/value="([\d.]+)"/)[1]);
+                        if (value > 40 && value < 200) {
+                            const dateStr = getTodayString();
+                            if (!health[dateStr]) health[dateStr] = {};
+                            health[dateStr].weight = value;
+                            imported++;
+                        }
+                    });
+
+                    localStorage.setItem('health', JSON.stringify(health));
+                    document.getElementById('importStatus').innerHTML = `<div class="success">✅ ${imported} mesures!</div>`;
+                    document.getElementById('importStatus2').innerHTML = `<div class="success">✅ ${imported} mesures!</div>`;
+                    addSyncHistory(`📥 Apple: ${imported}`);
+                    updateAllData();
+                } catch (err) {
+                    document.getElementById('importStatus').innerHTML = '<div class="error">❌ Erreur</div>';
+                    document.getElementById('importStatus2').innerHTML = '<div class="error">❌ Erreur</div>';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportJSON() {
+            const data = {
+                meals: JSON.parse(localStorage.getItem('meals')),
+                trainings: JSON.parse(localStorage.getItem('trainings')),
+                health: JSON.parse(localStorage.getItem('health')),
+                exported: new Date().toISOString()
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `dashboard_${getTodayString()}.json`;
+            a.click();
+            addSyncHistory('⬇️ JSON');
+        }
+
+        function exportCSV() {
+            const meals = JSON.parse(localStorage.getItem('meals')) || {};
+            let csv = 'Date,Temps,Description,Calories,Protéines\n';
+            Object.entries(meals).forEach(([date, dayMeals]) => {
+                dayMeals.forEach(m => {
+                    csv += `${date},${m.time},"${m.desc}",${m.cal},${m.prot}\n`;
+                });
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `nutrition_${getTodayString()}.csv`;
+            a.click();
+            addSyncHistory('⬇️ CSV');
+        }
+
+        function generateReport() {
+            const meals = JSON.parse(localStorage.getItem('meals')) || {};
+            const trainings = JSON.parse(localStorage.getItem('trainings')) || {};
+            const health = JSON.parse(localStorage.getItem('health')) || {};
+            const today = getTodayString();
+            const todayMeals = meals[today] || [];
+            const todayTrainings = trainings[today] || [];
+
+            let totalCal = 0, totalProt = 0;
+            todayMeals.forEach(m => {
+                totalCal += m.cal;
+                totalProt += m.prot;
+            });
+            const caloriesBurned = estimateCaloriesBurned();
+
+            currentReport = `📊 RAPPORT ${today}
+━━━━━━━━━━━━━━━━━━━━━━━━━
+🍽️ NUTRITION:
+├ Calories: ${totalCal}/1900 (${Math.round((totalCal/1900)*100)}%)
+├ Protéines: ${totalProt}/165g (${Math.round((totalProt/165)*100)}%)
+├ Repas: ${todayMeals.length}
+└ Manquant: ${Math.max(0, 1900 - totalCal)} kcal
+
+🏋️ ENTRAÎNEMENTS:
+${todayTrainings.length ? todayTrainings.map(t => `├ ${t.type} (${t.dur}min)`).join('\n') : '├ Aucun'}
+└ Brûlées: ~${caloriesBurned}
+
+❤️ MESURES:
+${health[today] ? `├ Poids: ${health[today].weight}kg\n├ FC: ${health[today].rhr}bpm\n└ Sommeil: ${health[today].sleep}h` : '└ Aucune'}
+
+📊 BILAN:
+Net: ${totalCal - caloriesBurned} kcal`;
+
+            document.getElementById('reportContent').innerHTML = `<div style="background: #f8f9fa; padding: 12px; border-radius: 8px; border-left: 4px solid #667eea; font-family: monospace; font-size: 0.85em; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; -webkit-user-select: text; user-select: text; max-height: 300px; overflow-y: auto;">${currentReport}</div>`;
+            addSyncHistory('📊 Rapport');
+        }
+
+        function copyReport() {
+            if (!currentReport) { alert('Génère d\'abord'); return; }
+            navigator.clipboard.writeText(currentReport).then(() => {
+                alert('✅ Copié!');
+                addSyncHistory('📋 Copié');
+            });
+        }
+
+        function addSyncHistory(action) {
+            const history = JSON.parse(localStorage.getItem('syncHistory')) || [];
+            history.unshift({ action, time: new Date().toLocaleTimeString() });
+            if (history.length > 10) history.pop();
+            localStorage.setItem('syncHistory', JSON.stringify(history));
+            
+            let html = '';
+            history.slice(0, 5).forEach(h => {
+                html += `<div class="meal-entry"><small>${h.action} - ${h.time}</small></div>`;
+            });
+            document.getElementById('syncHistory').innerHTML = html;
+        }
+
+        document.getElementById('jsonFile')?.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (data.meals) localStorage.setItem('meals', JSON.stringify(data.meals));
+                    if (data.trainings) localStorage.setItem('trainings', JSON.stringify(data.trainings));
+                    if (data.health) localStorage.setItem('health', JSON.stringify(data.health));
+                    document.getElementById('importStatus2').innerHTML = '<div class="success">✅ JSON!</div>';
+                    addSyncHistory('📥 JSON');
+                    updateAllData();
+                } catch (err) {
+                    document.getElementById('importStatus2').innerHTML = '<div class="error">❌ Erreur</div>';
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        updateAllData();
+        addSyncHistory('✅ Démarrage');
+    </script>
+</body>
+</html>
